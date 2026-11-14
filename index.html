@@ -809,6 +809,75 @@
     <!-- Your JS (सबसे आखिर में) -->
     <script src="script.js"></script>
 
+
+
+
+
+
+
+
+
+
+
+    
+<script>
+(function () {
+
+    // पहली बार खुलने वाले पेज की History
+    if (!history.state || !history.state.bhoimaliPage) {
+        history.replaceState(
+            { bhoimaliPage: "home" },
+            "",
+            location.href
+        );
+    }
+
+    // मेनू से पेज बदलने पर History में रिकॉर्ड रखें
+    document.addEventListener("click", function (event) {
+
+        const link = event.target.closest("a[data-page]");
+
+        if (!link) return;
+
+        // Back से पेज वापस खोलते समय नई History न बनाएँ
+        if (window.__bhoimaliBackReplay) return;
+
+        const page = link.getAttribute("data-page");
+
+        if (!page) return;
+
+        history.pushState(
+            { bhoimaliPage: page },
+            "",
+            location.href
+        );
+
+    }, true);
+
+
+    // मोबाइल का Back दबाने पर पिछला पेज खोलें
+    window.addEventListener("popstate", function (event) {
+
+        const page = event.state?.bhoimaliPage;
+
+        if (!page) return;
+
+        const link = document.querySelector(
+            'a[data-page="' + page + '"]'
+        );
+
+        if (link) {
+            window.__bhoimaliBackReplay = true;
+            link.click();
+            window.__bhoimaliBackReplay = false;
+        }
+
+    });
+
+})();
+</script>
+
+
 </body>
 
 </html>
