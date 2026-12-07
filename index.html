@@ -878,7 +878,27 @@
     });
 
 })();
+
+
+
+
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js")
+      .then(registration => {
+        console.log("Offline Support Enabled");
+      })
+      .catch(error => {
+        console.error("Service Worker Error:", error);
+      });
+  });
+}
 </script>
+
+
+
+
 
 
 </body>
