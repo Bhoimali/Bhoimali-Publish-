@@ -1,56 +1,54 @@
 
-const CACHE_NAME = "bhoimali-offline-v1";
+const CACHE_NAME = "bhoimali-images-v1";
 
-const STATIC_FILES = [
-  "/",
-  "/index.html"
+const IMAGE_HOSTS = [
+  location.hostname,
+  "res.cloudinary.com"
 ];
 
-// Install Service Worker
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      cache.addAll(STATIC_FILES)
-    )
-  );
-
   self.skipWaiting();
 });
 
-// Activate
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key.startsWith("bhoimali-offline-") && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      )
-    )
-  );
+    (async () => {
+      const keys = await caches.keys();
 
-  self.clients.claim();
+      await Promise.all(
+        keys
+          .filter(key => key.startsWith("bhoimali-images-") &&
+                         key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      );
+
+      await self.clients.claim();
+    })()
+  );
 });
 
-// Cache same-origin and Cloudinary images
 self.addEventListener("fetch", event => {
   const request = event.request;
-  const url = new URL(request.url);
 
   if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
 
   const isImage =
     request.destination === "image" ||
     /\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i.test(url.href);
 
-  const isAllowed =
-    url.origin === self.location.origin ||
-    url.hostname === "res.cloudinary.com";
+  const allowedHost = IMAGE_HOSTS.includes(url.hostname);
 
-  if (!isImage || !isAllowed) return;
+  if (!isImage || !allowedHost) return;
+
+  // केवल HTTP/HTTPS की सुरक्षित तस्वीरें Cache करें
+  if (url.protocol !== "https:") return;
 
   event.respondWith(
-    caches.open(CACHE_NAME).then(async cache => {
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+
       const cached = await cache.match(request);
 
       if (cached) return cached;
@@ -58,18 +56,23 @@ self.addEventListener("fetch", event => {
       try {
         const response = await fetch(request);
 
-        if (response.ok && response.type !== "opaque") {
+        if (
+          response.ok &&
+          response.type === "basic" ||
+          response.type === "cors"
+        ) {
           await cache.put(request, response.clone());
         }
 
         return response;
+
       } catch (error) {
+
         return new Response("", {
           status: 503,
-          statusText: "Image unavailable offline"
+          statusText: "Image not available offline"
         });
       }
-    })
+    })()
   );
 });
-
