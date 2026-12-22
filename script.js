@@ -658,7 +658,7 @@ document.querySelectorAll("#navActionBtnMobile, #navActionBtnDesktop")
         btn.dataset.page = "home";
         btn.classList.replace("btn-danger", "btn-primary");
     } else {
-        btn.innerHTML = "News";
+        btn.innerHTML = "Live";
         btn.dataset.page = "news";
         btn.classList.replace("btn-primary", "btn-danger");
     }
